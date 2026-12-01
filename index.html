@@ -59,6 +59,21 @@
   .bubble small{display:block;color:var(--sub);margin-top:4px;font-size:11px}
   .hidden{display:none}
   .score-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  /* 휴대폰 화면 */
+  @media (max-width:700px){
+    header{flex-wrap:wrap;gap:8px;padding:12px 14px}
+    header h1{font-size:17px}
+    main{padding:12px}
+    .grid[style*="320px"]{grid-template-columns:1fr!important}
+    .g4{grid-template-columns:1fr 1fr}
+    .stat b{font-size:20px}
+    .phone{width:100%;min-height:300px}
+    .card{padding:14px}
+    .card h2 span[style*="float"],.card h2 .btn[style*="float"]{float:none!important;display:flex;margin-top:8px;flex-wrap:wrap}
+    table{display:block;overflow-x:auto;white-space:nowrap}
+    .score-grid{grid-template-columns:1fr 1fr}
+    .btn{padding:9px 12px}
+  }
 </style>
 </head>
 <body>
