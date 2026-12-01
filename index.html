@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>혜주샘 비타민 공부방</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f7931e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="비타민공부방">
+<style>
+  :root{--main:#f7931e;--main-d:#d4700a;--bg:#f4f7f6;--card:#fff;--line:#e3e8e6;--txt:#22302b;--sub:#6b7a74;--red:#e25b5b;--blue:#3d7be0;--amber:#e0a23d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--txt)}
+  header{background:var(--main);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:18px;margin:0}
+  header small{opacity:.85}
+  nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto}
+  nav button{border:0;background:none;padding:14px 14px;font-size:14px;color:var(--sub);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  nav button.on{color:var(--main-d);border-color:var(--main);font-weight:700}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  .grid{display:grid;gap:12px}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .stat b{font-size:26px;display:block;margin-top:6px}
+  .stat span{color:var(--sub);font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--sub);font-weight:600;font-size:13px;background:#fafcfb}
+  .btn{border:0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;background:var(--main);color:#fff;font-weight:600}
+  .btn:hover{background:var(--main-d)}
+  .btn.gray{background:#e9eeec;color:var(--txt)}
+  .btn.blue{background:var(--blue)}
+  .btn.red{background:var(--red)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:600}
+  .b-in{background:#e3f6ee;color:var(--main-d)}
+  .b-out{background:#e6eefc;color:var(--blue)}
+  .b-none{background:#f0f0f0;color:#888}
+  .b-paid{background:#e3f6ee;color:var(--main-d)}
+  .b-unpaid{background:#fdeaea;color:var(--red)}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  label{font-size:13px;color:var(--sub);display:block;margin:8px 0 4px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:140px}
+  .msg{background:#fffbe8;border:1px solid #f3e3a5;border-radius:10px;padding:12px;white-space:pre-wrap;font-size:13px;line-height:1.6}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:14px;padding:22px;width:min(440px,92vw);max-height:90vh;overflow:auto}
+  .modal h3{margin:0 0 10px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#22302b;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;display:none;z-index:99}
+  .muted{color:var(--sub);font-size:13px}
+  .phone{width:300px;border:10px solid #22302b;border-radius:30px;padding:16px 12px;background:#eef2f1;min-height:420px}
+  .bubble{background:#fff;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;white-space:pre-wrap;line-height:1.5;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .bubble small{display:block;color:var(--sub);margin-top:4px;font-size:11px}
+  .hidden{display:none}
+  .score-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="hdrName">🍊 혜주샘 비타민 공부방</h1><small>학습관리 · 등하원 알림 · 주간 리포트 · 카드 수납</small></div>
+  <div style="text-align:right"><small id="hdrDate"></small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">🔗 앱 공유</button></div>
+</header>
+<nav id="nav">
+  <button data-tab="dash" class="on">대시보드</button>
+  <button data-tab="att">등하원</button>
+  <button data-tab="stu">학생/학부모</button>
+  <button data-tab="rep">주간 학습리포트</button>
+  <button data-tab="pay">수납(카드결제)</button>
+  <button data-tab="log">발송내역</button>
+  <button data-tab="set">설정</button>
+</nav>
+<main>
+  <!-- 대시보드 -->
+  <section id="tab-dash">
+    <div class="grid g4" id="stats"></div>
+    <div class="grid" style="grid-template-columns:1fr 320px;margin-top:16px">
+      <div class="card"><h2>오늘 등하원 현황</h2><div id="dashAtt"></div></div>
+      <div class="card"><h2>학부모 휴대폰 미리보기</h2><div class="phone" id="phonePreview"></div></div>
+    </div>
+  </section>
+
+  <!-- 등하원 -->
+  <section id="tab-att" class="hidden">
+    <div class="card">
+      <h2>등하원 체크 <span class="muted">(버튼을 누르면 저장된 학부모 번호로 즉시 알림 발송)</span></h2>
+      <div class="row" style="margin-bottom:10px"><input id="attSearch" placeholder="학생 이름 검색 / 키패드 번호 입력"></div>
+      <table><thead><tr><th>학생</th><th>학년</th><th>학부모 연락처</th><th>상태</th><th>등원</th><th>하원</th><th></th></tr></thead><tbody id="attBody"></tbody></table>
+    </div>
+    <div class="card"><h2>월별 출결 조회</h2>
+      <div class="row"><select id="attMonthStu"></select><input type="month" id="attMonth"></div>
+      <div id="attMonthView" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- 학생 -->
+  <section id="tab-stu" class="hidden">
+    <div class="card">
+      <h2>학생 / 학부모 정보 <button class="btn" style="float:right" onclick="openStudent()">+ 학생 등록</button></h2>
+      <table><thead><tr><th>이름</th><th>학년</th><th>과목</th><th>학부모</th><th>휴대폰(알림 수신)</th><th>월 수강료</th><th>결제일</th><th></th></tr></thead><tbody id="stuBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 주간 리포트 -->
+  <section id="tab-rep" class="hidden">
+    <div class="card">
+      <h2>주간 학습리포트 작성</h2>
+      <p class="muted">설정한 요일/시간(기본: 매주 금요일 18:00)에 작성 완료된 리포트가 학부모님께 자동 발송됩니다. 수동 발송도 가능합니다.</p>
+      <div class="row"><select id="repStu"></select><input type="week" id="repWeek"></div>
+      <label>이번 주 학습 진도</label><textarea id="repProgress" rows="2" placeholder="예) 수학 3단원 분수의 덧셈 ~ 4단원 시작"></textarea>
+      <label>과목별 점수 (단원평가/테스트)</label>
+      <div class="score-grid">
+        <div><label>국어</label><input id="sc_kor" type="number" min="0" max="100"></div>
+        <div><label>수학</label><input id="sc_math" type="number" min="0" max="100"></div>
+        <div><label>영어</label><input id="sc_eng" type="number" min="0" max="100"></div>
+        <div><label>사회/과학</label><input id="sc_etc" type="number" min="0" max="100"></div>
+      </div>
+      <div class="row">
+        <div><label>과제 수행</label><select id="repHw"><option>매우 우수</option><option selected>우수</option><option>보통</option><option>보완 필요</option></select></div>
+        <div><label>학습 태도</label><select id="repAttitude"><option>매우 우수</option><option selected>우수</option><option>보통</option><option>보완 필요</option></select></div>
+      </div>
+      <label>선생님 코멘트</label><textarea id="repComment" rows="3" placeholder="이번 주 칭찬할 점, 보완할 점, 다음 주 계획 등"></textarea>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn gray" onclick="previewReport()">미리보기</button>
+        <button class="btn" onclick="saveReport(false)">저장 (자동발송 대기)</button>
+        <button class="btn blue" onclick="saveReport(true)">지금 발송</button>
+      </div>
+      <div id="repPreview" class="msg" style="margin-top:12px;display:none"></div>
+    </div>
+    <div class="card"><h2>이번 주 리포트 현황 <button class="btn blue" style="float:right" onclick="sendAllReports()">작성된 리포트 일괄 발송</button></h2><div id="repList"></div></div>
+  </section>
+
+  <!-- 수납 -->
+  <section id="tab-pay" class="hidden">
+    <div class="card">
+      <h2>월 수강료 수납 <span class="muted" id="payMonthLbl"></span>
+        <span style="float:right;display:flex;gap:6px"><input type="month" id="payMonth" style="width:160px"><button class="btn gray" onclick="sendUnpaidNotice()">미납자 결제링크 일괄 발송</button></span></h2>
+      <table><thead><tr><th>학생</th><th>학부모</th><th>청구금액</th><th>상태</th><th>결제정보</th><th></th></tr></thead><tbody id="payBody"></tbody></table>
+    </div>
+    <div class="card"><h2>결제 내역</h2><div id="payHist"></div></div>
+  </section>
+
+  <!-- 발송 내역 -->
+  <section id="tab-log" class="hidden">
+    <div class="card"><h2>문자/알림톡 발송 내역 <button class="btn gray" style="float:right" onclick="if(confirm('발송내역을 모두 지울까요?')){db.logs=[];save();render()}">내역 비우기</button></h2>
+      <table><thead><tr><th>시간</th><th>종류</th><th>수신</th><th>내용</th><th>결과</th></tr></thead><tbody id="logBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-set" class="hidden">
+    <div class="card">
+      <h2>기본 설정</h2>
+      <div class="row">
+        <div><label>공부방 이름</label><input id="setName"></div>
+        <div><label>발신번호 (사전 등록 필요)</label><input id="setSender" placeholder="010-0000-0000"></div>
+      </div>
+      <div class="row">
+        <div><label>주간 리포트 자동 발송 요일</label><select id="setRepDay"><option value="1">월</option><option value="2">화</option><option value="3">수</option><option value="4">목</option><option value="5">금</option><option value="6">토</option><option value="0">일</option></select></div>
+        <div><label>자동 발송 시간</label><input type="time" id="setRepTime"></div>
+      </div>
+      <h2 style="margin-top:20px">연동 설정 (실서비스용)</h2>
+      <label>백엔드 API 주소 (비워두면 데모 모드: 실제 문자는 나가지 않고 발송내역에만 기록)</label>
+      <input id="setApi" placeholder="https://api.내공부방.kr">
+      <label>카드결제 방식</label>
+      <select id="setPayMode">
+        <option value="demo">데모 결제창 (테스트용, 실제 결제 없음)</option>
+        <option value="link">외부 결제링크 (결제선생·페이앱 등에서 만든 링크를 문자로 발송)</option>
+        <option value="toss">토스페이먼츠 연동 (서버 필요)</option>
+      </select>
+      <label>외부 결제링크 주소 (결제링크 방식일 때. 학생별 링크가 따로면 비워두고 결제 시 입력)</label>
+      <input id="setPayLink" placeholder="https://...">
+      <label>토스페이먼츠 클라이언트 키 (토스 방식일 때)</label>
+      <input id="setToss" placeholder="test_ck_xxxxxxxx">
+      <h2 style="margin-top:20px">데이터 백업 / 다른 기기로 옮기기</h2>
+      <p class="muted">데이터는 지금 사용하는 기기(브라우저)에 저장됩니다. 폰과 PC를 함께 쓰거나 기기를 바꿀 때 백업 파일로 옮기세요.</p>
+      <button class="btn gray" onclick="exportData()">백업 파일 저장</button>
+      <label class="btn gray" style="display:inline-block;margin:0 0 0 6px;color:var(--txt)">백업 파일 불러오기<input type="file" accept=".json" style="display:none" onchange="importData(this.files[0])"></label>
+      <div style="margin-top:14px"><button class="btn" onclick="saveSettings()">설정 저장</button>
+      <button class="btn red" style="margin-left:6px" onclick="if(confirm('모든 데이터를 초기화할까요?')){store.removeItem(KEY);location.reload()}">데이터 초기화</button></div>
+    </div>
+  </section>
+</main>
+
+<!-- 학생 모달 -->
+<div class="modal-bg" id="stuModal"><div class="modal">
+  <h3 id="stuModalTitle">학생 등록</h3>
+  <input type="hidden" id="stuId">
+  <div class="row"><div><label>학생 이름</label><input id="stuName"></div><div><label>학년</label><select id="stuGrade"><option>유아</option><option>초1</option><option>초2</option><option>초3</option><option>초4</option><option>초5</option><option>초6</option><option>중1</option><option>중2</option><option>중3</option></select></div></div>
+  <label>수강 과목</label><input id="stuSubj" placeholder="국어, 수학, 영어">
+  <div class="row"><div><label>학부모 성함</label><input id="stuParent"></div><div><label>학부모 휴대폰</label><input id="stuPhone" placeholder="010-1234-5678"></div></div>
+  <label>추가 수신번호 (선택, 예: 아버지)</label><input id="stuPhone2" placeholder="010-0000-0000">
+  <div class="row"><div><label>월 수강료(원)</label><input id="stuFee" type="number"></div><div><label>결제일(매월)</label><input id="stuPayDay" type="number" min="1" max="28"></div></div>
+  <label>출결 키패드 번호 (4자리)</label><input id="stuPin" maxlength="4" placeholder="학부모 번호 뒷자리 등">
+  <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><button class="btn gray" onclick="closeModal('stuModal')">취소</button><button class="btn" onclick="saveStudent()">저장</button></div>
+</div></div>
+
+<!-- 결제 모달 -->
+<div class="modal-bg" id="payModal"><div class="modal">
+  <h3>카드 결제</h3>
+  <div id="payInfo" class="msg" style="background:#f4f7f6;border-color:var(--line)"></div>
+  <label>카드번호</label><input id="cardNo" placeholder="0000-0000-0000-0000" maxlength="19">
+  <div class="row"><div><label>유효기간 (MM/YY)</label><input id="cardExp" placeholder="12/29" maxlength="5"></div><div><label>비밀번호 앞 2자리</label><input id="cardPw" type="password" maxlength="2"></div></div>
+  <div class="row"><div><label>생년월일 6자리</label><input id="cardBirth" maxlength="6"></div><div><label>할부</label><select id="cardInst"><option value="0">일시불</option><option value="2">2개월</option><option value="3">3개월</option><option value="6">6개월</option></select></div></div>
+  <p class="muted">데모 결제창입니다. 실제 카드 정보는 저장/전송되지 않으며, 실서비스에서는 PG사(토스페이먼츠 등) 결제창으로 대체됩니다.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn gray" onclick="closeModal('payModal')">취소</button><button class="btn" onclick="doPay()">결제하기</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='vitamin_studyroom_v1';
+// 저장소: 브라우저 저장공간을 못 쓰는 환경(미리보기 등)에서도 앱이 열리도록 메모리로 대체
+const store=(()=>{try{const t='__t';window.localStorage.setItem(t,'1');window.localStorage.removeItem(t);return window.localStorage}catch(e){const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}}})();
+const localISO=(d=new Date())=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString();
+const today=()=>localISO().slice(0,10);
+const ymNow=()=>localISO().slice(0,7);
+const hm=d=>d.toTimeString().slice(0,5);
+const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
+function isoWeek(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear();const w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+String(w).padStart(2,'0')}
+function weekRange(wk){const [y,w]=wk.split('-W').map(Number);const s=new Date(Date.UTC(y,0,4));const day=s.getUTCDay()||7;s.setUTCDate(s.getUTCDate()-day+1+(w-1)*7);const e=new Date(s);e.setUTCDate(s.getUTCDate()+6);return [s.toISOString().slice(0,10),e.toISOString().slice(0,10)]}
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+let db=JSON.parse(store.getItem(KEY)||'null')||{
+  settings:{name:'혜주샘 비타민 공부방',sender:'010-0000-0000',repDay:'5',repTime:'18:00',api:'',toss:'',payMode:'demo',payLink:''},
+  students:[
+    {id:uid(),name:'김하늘',grade:'초3',subj:'국어, 수학',parent:'박지영',phone:'010-1111-2222',phone2:'',fee:150000,payDay:5,pin:'2222'},
+    {id:uid(),name:'이서준',grade:'초5',subj:'수학, 영어',parent:'이민호',phone:'010-3333-4444',phone2:'010-3333-5555',fee:180000,payDay:10,pin:'4444'},
+    {id:uid(),name:'최유나',grade:'중1',subj:'국어, 수학, 영어',parent:'정수진',phone:'010-5555-6666',phone2:'',fee:220000,payDay:25,pin:'6666'}
+  ],
+  att:{}, // att[date][stuId]={in:'14:00',out:'17:30'}
+  reports:{}, // reports[week][stuId]={...,sent:bool}
+  payments:[], // {id,stuId,month,amount,method,card,inst,at,status}
+  logs:[],
+  lastAutoWeek:''
+};
+function save(){store.setItem(KEY,JSON.stringify(db))}
+const stu=id=>db.students.find(s=>s.id===id);
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
+
+/* ---------- 메시지 발송 (SMS / 알림톡) ---------- */
+async function sendMessage(type,s,text,extra={}){
+  const to=[s.phone,s.phone2].filter(Boolean);
+  let result='데모(미발송)';
+  if(db.settings.api){
+    try{
+      const r=await fetch(db.settings.api.replace(/\/$/,'')+'/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,to,from:db.settings.sender,text,studentId:s.id,...extra})});
+      result=r.ok?'발송성공':'실패('+r.status+')';
+    }catch(e){result='실패(서버 연결 불가)'}
+  }
+  db.logs.unshift({at:new Date().toLocaleString('ko-KR'),type,to:to.join(', '),name:s.name,text,result});
+  save();
+  return result;
+}
+
+/* ---------- 탭 ---------- */
+document.getElementById('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+b.dataset.tab));render()};
+
+/* ---------- 등하원 ---------- */
+async function checkAtt(id,kind){
+  const d=today();db.att[d]=db.att[d]||{};const r=db.att[d][id]=db.att[d][id]||{};
+  const s=stu(id);const t=hm(new Date());
+  if(kind==='in'){r.in=t;delete r.out}else{if(!r.in){toast('등원 기록이 없습니다');return}r.out=t}
+  save();
+  const txt=kind==='in'
+    ?`[${db.settings.name}] ${s.name} 학생이 ${t}에 안전하게 등원했습니다.`
+    :`[${db.settings.name}] ${s.name} 학생이 ${t}에 하원했습니다.\n(오늘 학습시간: ${diffMin(r.in,r.out)})`;
+  const res=await sendMessage(kind==='in'?'등원알림':'하원알림',s,txt);
+  toast(`${s.name} ${kind==='in'?'등원':'하원'} 알림 → ${s.phone} (${res})`);render();
+}
+function resetAtt(id){const d=today();if(db.att[d])delete db.att[d][id];save();render()}
+function diffMin(a,b){if(!a||!b)return '-';const [h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);const m=(h2*60+m2)-(h1*60+m1);return `${Math.floor(m/60)}시간 ${m%60}분`}
+function attStatus(id,d=today()){const r=(db.att[d]||{})[id];if(!r||!r.in)return['미등원','b-none'];if(!r.out)return['등원','b-in'];return['하원','b-out']}
+document.getElementById('attSearch').oninput=e=>{const v=e.target.value.trim();renderAtt();
+  const hit=db.students.find(s=>s.pin===v);if(v.length===4&&hit){const st=attStatus(hit.id)[0];checkAtt(hit.id,st==='등원'?'out':'in');e.target.value=''}};
+
+function renderAtt(){
+  const q=document.getElementById('attSearch').value.trim();
+  document.getElementById('attBody').innerHTML=db.students.filter(s=>!q||s.name.includes(q)).map(s=>{
+    const r=(db.att[today()]||{})[s.id]||{};const [st,cls]=attStatus(s.id);
+    return `<tr><td><b>${s.name}</b></td><td>${s.grade}</td><td>${s.phone}${s.phone2?'<br><span class=muted>'+s.phone2+'</span>':''}</td><td><span class="badge ${cls}">${st}</span></td>
+    <td>${r.in?r.in:`<button class="btn" onclick="checkAtt('${s.id}','in')">등원</button>`}</td>
+    <td>${r.out?r.out:`<button class="btn blue" ${r.in?'':'disabled'} onclick="checkAtt('${s.id}','out')">하원</button>`}</td>
+    <td>${r.in?`<button class="btn gray" onclick="resetAtt('${s.id}')">취소</button>`:''}</td></tr>`}).join('');
+  const sel=document.getElementById('attMonthStu');const cur=sel.value;sel.innerHTML=db.students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');if(cur)sel.value=cur;
+  const mon=document.getElementById('attMonth');if(!mon.value)mon.value=ymNow();
+  const sid=sel.value,m=mon.value;const days=Object.keys(db.att).filter(d=>d.startsWith(m)&&db.att[d][sid]&&db.att[d][sid].in).sort();
+  document.getElementById('attMonthView').innerHTML=days.length?`<p>출석 <b>${days.length}</b>일</p><table><tr><th>날짜</th><th>등원</th><th>하원</th><th>학습시간</th></tr>${days.map(d=>{const r=db.att[d][sid];return `<tr><td>${d}</td><td>${r.in}</td><td>${r.out||'-'}</td><td>${diffMin(r.in,r.out)}</td></tr>`}).join('')}</table>`:'<p class="muted">출결 기록이 없습니다.</p>';
+}
+document.getElementById('attMonthStu').onchange=renderAtt;document.getElementById('attMonth').onchange=renderAtt;
+
+/* ---------- 학생 ---------- */
+function openStudent(id){const s=id?stu(id):{name:'',grade:'초1',subj:'',parent:'',phone:'',phone2:'',fee:150000,payDay:5,pin:''};
+  document.getElementById('stuModalTitle').textContent=id?'학생 정보 수정':'학생 등록';document.getElementById('stuId').value=id||'';
+  ['name','grade','subj','parent','phone','phone2','fee','payDay','pin'].forEach(k=>document.getElementById('stu'+k[0].toUpperCase()+k.slice(1)).value=s[k]??'');
+  document.getElementById('stuModal').classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+function saveStudent(){const g=k=>document.getElementById('stu'+k).value.trim();
+  const s={name:g('Name'),grade:g('Grade'),subj:g('Subj'),parent:g('Parent'),phone:g('Phone'),phone2:g('Phone2'),fee:+g('Fee'),payDay:+g('PayDay'),pin:g('Pin')};
+  if(!s.name||!/^01[0-9]-?\d{3,4}-?\d{4}$/.test(s.phone)){toast('이름과 올바른 학부모 휴대폰 번호를 입력하세요');return}
+  const id=g('Id');if(id)Object.assign(stu(id),s);else db.students.push({id:uid(),...s});save();closeModal('stuModal');render();toast('저장되었습니다')}
+function delStudent(id){if(!confirm('삭제할까요?'))return;db.students=db.students.filter(s=>s.id!==id);save();render()}
+function renderStu(){document.getElementById('stuBody').innerHTML=db.students.map(s=>`<tr><td><b>${s.name}</b></td><td>${s.grade}</td><td>${s.subj}</td><td>${s.parent}</td><td>${s.phone}${s.phone2?'<br><span class=muted>'+s.phone2+'</span>':''}</td><td>${won(s.fee)}</td><td>매월 ${s.payDay}일</td>
+<td><button class="btn gray" onclick="openStudent('${s.id}')">수정</button> <button class="btn red" onclick="delStudent('${s.id}')">삭제</button></td></tr>`).join('')}
+
+/* ---------- 주간 리포트 ---------- */
+function weekAttendance(sid,wk){const [s,e]=weekRange(wk);let n=0,min=0;Object.keys(db.att).forEach(d=>{if(d>=s&&d<=e){const r=db.att[d][sid];if(r&&r.in){n++;if(r.out){const [a,b]=[r.in,r.out].map(x=>x.split(':').map(Number));min+=(b[0]*60+b[1])-(a[0]*60+a[1])}}}});return{n,min}}
+function readRepForm(){return{progress:repProgress.value.trim(),kor:sc_kor.value,math:sc_math.value,eng:sc_eng.value,etc:sc_etc.value,hw:repHw.value,attitude:repAttitude.value,comment:repComment.value.trim()}}
+function reportText(sid,wk,r){const s=stu(sid);const [a,b]=weekRange(wk);const at=weekAttendance(sid,wk);
+  const scores=[['국어',r.kor],['수학',r.math],['영어',r.eng],['사회/과학',r.etc]].filter(x=>x[1]!==''&&x[1]!=null).map(x=>`  · ${x[0]} ${x[1]}점`).join('\n');
+  return `[${db.settings.name}] ${s.name} 주간 학습리포트\n(${a.slice(5)} ~ ${b.slice(5)})\n\n■ 출석: ${at.n}일 / 총 학습 ${Math.floor(at.min/60)}시간 ${at.min%60}분\n■ 학습 진도\n  ${r.progress||'-'}\n■ 평가 점수\n${scores||'  · 이번 주 평가 없음'}\n■ 과제 수행: ${r.hw}\n■ 학습 태도: ${r.attitude}\n■ 선생님 한마디\n  ${r.comment||'-'}\n\n문의: ${db.settings.sender}`}
+function loadRepForm(){const wk=repWeek.value,sid=repStu.value;const r=(db.reports[wk]||{})[sid]||{progress:'',kor:'',math:'',eng:'',etc:'',hw:'우수',attitude:'우수',comment:''};
+  repProgress.value=r.progress;sc_kor.value=r.kor;sc_math.value=r.math;sc_eng.value=r.eng;sc_etc.value=r.etc;repHw.value=r.hw;repAttitude.value=r.attitude;repComment.value=r.comment;document.getElementById('repPreview').style.display='none'}
+function previewReport(){const p=document.getElementById('repPreview');p.textContent=reportText(repStu.value,repWeek.value,readRepForm());p.style.display='block'}
+async function saveReport(sendNow){const wk=repWeek.value,sid=repStu.value;db.reports[wk]=db.reports[wk]||{};const r={...readRepForm(),sent:false};db.reports[wk][sid]=r;save();
+  if(sendNow){await sendOneReport(wk,sid)}else toast('저장됨: 자동 발송 시간에 발송됩니다');renderRep()}
+async function sendOneReport(wk,sid){const r=db.reports[wk][sid];const res=await sendMessage('주간리포트',stu(sid),reportText(sid,wk,r));r.sent=true;r.sentAt=new Date().toLocaleString('ko-KR');save();toast(`${stu(sid).name} 리포트 발송 (${res})`)}
+async function sendAllReports(wk=repWeek.value){const list=db.reports[wk]||{};let c=0;for(const sid of Object.keys(list)){if(!list[sid].sent&&stu(sid)){await sendOneReport(wk,sid);c++}}toast(c?`${c}건 발송 완료`:'발송할 리포트가 없습니다');render()}
+function renderRep(){const cur=repStu.value;repStu.innerHTML=db.students.map(s=>`<option value="${s.id}">${s.name} (${s.grade})</option>`).join('');if(cur)repStu.value=cur;if(!repWeek.value){repWeek.value=isoWeek();}
+  const wk=repWeek.value;document.getElementById('repList').innerHTML=`<table><tr><th>학생</th><th>출석</th><th>작성</th><th>발송</th></tr>${db.students.map(s=>{const r=(db.reports[wk]||{})[s.id];const at=weekAttendance(s.id,wk);return `<tr><td>${s.name}</td><td>${at.n}일</td><td>${r?'<span class="badge b-in">작성완료</span>':'<span class="badge b-none">미작성</span>'}</td><td>${r&&r.sent?'<span class="badge b-out">발송 '+r.sentAt+'</span>':'-'}</td></tr>`}).join('')}</table>`}
+repStu.onchange=loadRepForm;repWeek.onchange=()=>{loadRepForm();renderRep()};
+// 자동 발송 스케줄러 (앱이 열려 있을 때 1분마다 확인. 실서비스는 서버 크론으로 처리)
+function autoReportTick(){const n=new Date();const wk=isoWeek(n);if(db.lastAutoWeek===wk)return;
+  if(String(n.getDay())===db.settings.repDay&&hm(n)>=db.settings.repTime){db.lastAutoWeek=wk;save();sendAllReports(wk)}}
+setInterval(autoReportTick,60000);
+
+/* ---------- 수납 / 카드결제 ---------- */
+let payTarget=null;
+function payOf(sid,m){return db.payments.find(p=>p.stuId===sid&&p.month===m&&p.status==='paid')}
+function renderPay(){const pm=document.getElementById('payMonth');if(!pm.value)pm.value=ymNow();const m=pm.value;document.getElementById('payMonthLbl').textContent=m+' 청구분';
+  document.getElementById('payBody').innerHTML=db.students.map(s=>{const p=payOf(s.id,m);return `<tr><td><b>${s.name}</b></td><td>${s.parent}<br><span class=muted>${s.phone}</span></td><td>${won(s.fee)}</td>
+  <td>${p?'<span class="badge b-paid">결제완료</span>':'<span class="badge b-unpaid">미납</span>'}</td><td>${p?`${p.card}${p.method==='manual'?'':' · '+(p.inst==='0'?'일시불':p.inst+'개월')}<br><span class=muted>${p.at}</span>`:'<span class=muted>매월 '+s.payDay+'일</span>'}</td>
+  <td>${p?`<button class="btn gray" onclick="refund('${p.id}')">결제취소</button>`:`<button class="btn" onclick="openPay('${s.id}')">카드결제</button> <button class="btn gray" onclick="sendPayLink('${s.id}')">결제링크 발송</button> <button class="btn gray" onclick="manualPaid('${s.id}')">수납처리</button>`}</td></tr>`}).join('');
+  document.getElementById('payHist').innerHTML=db.payments.length?`<table><tr><th>일시</th><th>학생</th><th>대상월</th><th>금액</th><th>카드</th><th>상태</th></tr>${db.payments.slice().reverse().map(p=>`<tr><td>${p.at}</td><td>${stu(p.stuId)?.name||'(삭제됨)'}</td><td>${p.month}</td><td>${won(p.amount)}</td><td>${p.card}</td><td>${p.status==='paid'?'<span class="badge b-paid">승인</span>':'<span class="badge b-none">취소</span>'}</td></tr>`).join('')}</table>`:'<p class="muted">결제 내역이 없습니다.</p>'}
+document.getElementById('payMonth').onchange=renderPay;
+function openPay(sid){payTarget=sid;const s=stu(sid);const m=payMonth.value;
+  if(db.settings.payMode==='toss'){if(!db.settings.toss)return toast('설정에서 토스 클라이언트 키를 입력하세요');return tossPay(s,m)}
+  if(db.settings.payMode==='link'){return sendPayLink(sid)}
+  document.getElementById('payInfo').textContent=`${s.name} 학생 ${m} 수강료\n결제금액: ${won(s.fee)}`;['cardNo','cardExp','cardPw','cardBirth'].forEach(i=>document.getElementById(i).value='');document.getElementById('payModal').classList.add('show')}
+cardNo.oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,16).replace(/(\d{4})(?=\d)/g,'$1-')};
+cardExp.oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);e.target.value=v};
+async function doPay(){const no=cardNo.value.replace(/-/g,'');if(no.length<15||!/^\d{2}\/\d{2}$/.test(cardExp.value)||cardPw.value.length<2||cardBirth.value.length<6){toast('카드 정보를 확인해 주세요');return}
+  const s=stu(payTarget);const m=payMonth.value;const p={id:uid(),stuId:s.id,month:m,amount:s.fee,method:'card',card:cardBrand(no)+' ****'+no.slice(-4),inst:cardInst.value,at:new Date().toLocaleString('ko-KR'),status:'paid'};
+  db.payments.push(p);save();closeModal('payModal');
+  await sendMessage('결제완료',s,`[${db.settings.name}] ${s.name} 학생 ${m.replace('-','년 ')}월 수강료 ${won(s.fee)} 카드결제가 완료되었습니다.\n(${p.card}, ${p.inst==='0'?'일시불':p.inst+'개월'})\n감사합니다.`);
+  toast('결제 완료 · 영수증 문자 발송');render()}
+function cardBrand(n){return n[0]==='4'?'VISA':n[0]==='5'?'Master':n.startsWith('9')?'국내카드':'카드'}
+async function refund(pid){if(!confirm('결제를 취소할까요?'))return;const p=db.payments.find(x=>x.id===pid);p.status='canceled';save();const s=stu(p.stuId);if(s)await sendMessage('결제취소',s,`[${db.settings.name}] ${s.name} 학생 ${p.month} 수강료 ${won(p.amount)} 결제가 취소되었습니다.`);render()}
+async function manualPaid(sid){const s=stu(sid);const m=payMonth.value;const how=prompt(`${s.name} ${m} 수납 방법을 입력하세요 (예: 결제선생 카드, 계좌이체, 현금, 카드단말기)`,'결제선생 카드');if(!how)return;
+  db.payments.push({id:uid(),stuId:sid,month:m,amount:s.fee,method:'manual',card:how,inst:'0',at:new Date().toLocaleString('ko-KR'),status:'paid'});save();
+  await sendMessage('수납확인',s,`[${db.settings.name}] ${s.name} 학생 ${m.replace('-','년 ')}월 수강료 ${won(s.fee)} 수납이 확인되었습니다. 감사합니다.`);toast('수납 처리 완료');render()}
+async function sendPayLink(sid){const s=stu(sid);const m=payMonth.value;let link=db.settings.payLink;
+  if(db.settings.payMode==='link'&&!link){link=prompt(`${s.name} 학부모님께 보낼 결제링크를 붙여넣으세요 (결제선생/페이앱에서 생성)`);if(!link)return}
+  if(!link)link=(db.settings.api||'https://pay.example.com')+'/pay?sid='+sid+'&m='+m;
+  await sendMessage('결제요청',s,`[${db.settings.name}] ${s.name} 학생 ${m.replace('-','년 ')}월 수강료 ${won(s.fee)} 안내드립니다.\n아래 링크에서 카드결제 가능합니다.\n${link}`);toast(s.name+' 학부모님께 결제링크 발송');render()}
+async function sendUnpaidNotice(){const m=payMonth.value;const list=db.students.filter(s=>!payOf(s.id,m));for(const s of list)await sendPayLink(s.id);toast(list.length+'명에게 결제링크 발송')}
+// 토스페이먼츠 실결제 (클라이언트 키 설정 시). 승인(confirm)은 반드시 서버에서 시크릿 키로 처리
+function tossPay(s,m){const go=()=>{const tp=TossPayments(db.settings.toss);tp.requestPayment('카드',{amount:s.fee,orderId:'ord_'+s.id+'_'+m.replace('-','')+'_'+Date.now(),orderName:`${s.name} ${m} 수강료`,customerName:s.parent,successUrl:(db.settings.api||location.origin)+'/payments/success',failUrl:(db.settings.api||location.origin)+'/payments/fail'}).catch(e=>toast('결제 취소/실패: '+e.message))};
+  if(window.TossPayments)return go();const sc=document.createElement('script');sc.src='https://js.tosspayments.com/v1/payment';sc.onload=go;sc.onerror=()=>toast('토스 SDK 로드 실패');document.head.appendChild(sc)}
+
+/* ---------- 발송내역 / 대시보드 / 설정 ---------- */
+function renderLog(){document.getElementById('logBody').innerHTML=db.logs.map(l=>`<tr><td style="white-space:nowrap">${l.at}</td><td>${l.type}</td><td>${l.name}<br><span class=muted>${l.to}</span></td><td style="white-space:pre-wrap;font-size:12px;max-width:420px">${l.text}</td><td>${l.result}</td></tr>`).join('')||'<tr><td colspan=5 class=muted>발송 내역이 없습니다.</td></tr>'}
+function renderDash(){const d=db.att[today()]||{};const inN=db.students.filter(s=>d[s.id]?.in&&!d[s.id]?.out).length,outN=db.students.filter(s=>d[s.id]?.out).length;
+  const m=ymNow();const unpaid=db.students.filter(s=>!payOf(s.id,m));const wk=isoWeek();const repDone=Object.keys(db.reports[wk]||{}).length;
+  document.getElementById('stats').innerHTML=[['전체 학생',db.students.length+'명'],['현재 등원 중',inN+'명'],['오늘 하원',outN+'명'],['이번달 미납',unpaid.length+'명 · '+won(unpaid.reduce((a,s)=>a+s.fee,0))],['이번주 리포트',repDone+'/'+db.students.length+' 작성']].map(x=>`<div class="stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+  document.getElementById('dashAtt').innerHTML=`<table>${db.students.map(s=>{const [st,c]=attStatus(s.id);const r=d[s.id]||{};return `<tr><td>${s.name}</td><td><span class="badge ${c}">${st}</span></td><td>${r.in||''}${r.out?' → '+r.out:''}</td></tr>`}).join('')}</table>`;
+  document.getElementById('phonePreview').innerHTML='<div class="muted" style="text-align:center;margin-bottom:8px">학부모 문자/알림톡</div>'+(db.logs.slice(0,5).map(l=>`<div class="bubble">${l.text}<small>${l.at} · ${l.type}</small></div>`).join('')||'<p class="muted" style="text-align:center">등원 버튼을 눌러보세요</p>')}
+function loadSettings(){const s=db.settings;setName.value=s.name;setSender.value=s.sender;setRepDay.value=s.repDay;setRepTime.value=s.repTime;setApi.value=s.api;setToss.value=s.toss;setPayMode.value=s.payMode||'demo';setPayLink.value=s.payLink||''}
+function saveSettings(){Object.assign(db.settings,{name:setName.value.trim()||'혜주샘 비타민 공부방',sender:setSender.value.trim(),repDay:setRepDay.value,repTime:setRepTime.value||'18:00',api:setApi.value.trim(),toss:setToss.value.trim(),payMode:setPayMode.value,payLink:setPayLink.value.trim()});save();render();toast('설정 저장 완료')}
+function exportData(){const b=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='비타민공부방_백업_'+today()+'.json';a.click()}
+function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.students)throw 0;if(!confirm('현재 데이터를 백업 파일로 덮어쓸까요?'))return;db=d;save();loadSettings();render();toast('불러오기 완료')}catch(e){toast('올바른 백업 파일이 아닙니다')}};r.readAsText(f)}
+/* 앱 설치(PWA) / 공유 */
+let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block'});
+installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none'};
+async function shareApp(){const data={title:db.settings.name,text:db.settings.name+' 학습관리 앱',url:location.href};
+  if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('앱 주소가 복사되었습니다: '+location.href)}catch(e){prompt('앱 주소를 복사하세요',location.href)}}}
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+function render(){document.getElementById('hdrName').textContent='🍊 '+db.settings.name;document.getElementById('hdrDate').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});renderDash();renderAtt();renderStu();renderRep();renderPay();renderLog()}
+loadSettings();render();loadRepForm();autoReportTick();
+</script>
+</body>
+</html>
