@@ -200,7 +200,13 @@
         <div><label>자동 발송 시간</label><input type="time" id="setRepTime"></div>
       </div>
       <h2 style="margin-top:20px">연동 설정 (실서비스용)</h2>
-      <label>백엔드 API 주소 (비워두면 데모 모드: 실제 문자는 나가지 않고 발송내역에만 기록)</label>
+      <label>문자 발송 방식</label>
+      <select id="setSendMode">
+        <option value="phone">휴대폰 문자앱으로 보내기 (추천: 무료, 내 번호로 발송, 전송 버튼만 누르면 됨)</option>
+        <option value="api">자동 발송 서버 (문자서비스 가입 + 서버 필요)</option>
+        <option value="demo">데모 (발송하지 않고 기록만)</option>
+      </select>
+      <label>백엔드 API 주소 (자동 발송 서버 방식일 때만)</label>
       <input id="setApi" placeholder="https://api.내공부방.kr">
       <label>카드결제 방식</label>
       <select id="setPayMode">
@@ -236,6 +242,12 @@
 </div></div>
 
 <!-- 결제 모달 -->
+<div class="modal-bg" id="queueModal"><div class="modal">
+  <h3>문자 보내기</h3>
+  <p class="muted">순서대로 [문자 보내기]를 누르고, 문자앱에서 전송 후 앱으로 돌아와 다음 건을 누르세요.</p>
+  <div id="queueList"></div>
+  <div style="margin-top:14px;text-align:right"><button class="btn gray" onclick="closeQueue()">닫기</button></div>
+</div></div>
 <div class="modal-bg" id="payModal"><div class="modal">
   <h3>카드 결제</h3>
   <div id="payInfo" class="msg" style="background:#f4f7f6;border-color:var(--line)"></div>
@@ -279,10 +291,20 @@ const stu=id=>db.students.find(s=>s.id===id);
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
 
 /* ---------- 메시지 발송 (SMS / 알림톡) ---------- */
+// 문자 발송 방식: phone(휴대폰 문자앱, 기본) / api(서버 자동발송) / demo(기록만)
+const sendMode=()=>db.settings.sendMode||(db.settings.api?'api':'phone');
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+function smsUrl(to,text){const nums=to.map(n=>n.replace(/[^0-9]/g,'')).join(',');return `sms:${nums}${isIOS?'&':'?'}body=${encodeURIComponent(text)}`}
+function openSms(url){const a=document.createElement('a');a.href=url;a.style.display='none';document.body.appendChild(a);a.click();a.remove()}
+let bulkMode=false;const smsQueue=[];
 async function sendMessage(type,s,text,extra={}){
   const to=[s.phone,s.phone2].filter(Boolean);
   let result='데모(미발송)';
-  if(db.settings.api){
+  if(sendMode()==='phone'){
+    const url=smsUrl(to,text);
+    if(bulkMode){smsQueue.push({type,name:s.name,to:to.join(', '),text,url});result='문자앱 발송대기'}
+    else{openSms(url);result='문자앱으로 전달'}
+  }else if(sendMode()==='api'&&db.settings.api){
     try{
       const r=await fetch(db.settings.api.replace(/\/$/,'')+'/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,to,from:db.settings.sender,text,studentId:s.id,...extra})});
       result=r.ok?'발송성공':'실패('+r.status+')';
@@ -360,7 +382,12 @@ function previewReport(){const p=document.getElementById('repPreview');p.textCon
 async function saveReport(sendNow){const wk=repWeek.value,sid=repStu.value;db.reports[wk]=db.reports[wk]||{};const r={...readRepForm(),sent:false};db.reports[wk][sid]=r;save();
   if(sendNow){await sendOneReport(wk,sid)}else toast('저장됨: 자동 발송 시간에 발송됩니다');renderRep()}
 async function sendOneReport(wk,sid){const r=db.reports[wk][sid];const res=await sendMessage('주간리포트',stu(sid),reportText(sid,wk,r));r.sent=true;r.sentAt=new Date().toLocaleString('ko-KR');save();toast(`${stu(sid).name} 리포트 발송 (${res})`)}
-async function sendAllReports(wk=repWeek.value){const list=db.reports[wk]||{};let c=0;for(const sid of Object.keys(list)){if(!list[sid].sent&&stu(sid)){await sendOneReport(wk,sid);c++}}toast(c?`${c}건 발송 완료`:'발송할 리포트가 없습니다');render()}
+async function sendAllReports(wk=repWeek.value){const list=db.reports[wk]||{};let c=0;bulkMode=true;try{for(const sid of Object.keys(list)){if(!list[sid].sent&&stu(sid)){await sendOneReport(wk,sid);c++}}}finally{bulkMode=false}toast(c?`${c}건 발송 준비 완료`:'발송할 리포트가 없습니다');render();showQueue()}
+// 여러 건 발송 시: 문자앱은 한 번에 하나씩만 열 수 있어 목록에서 차례로 보냄
+function showQueue(){if(!smsQueue.length)return;const box=document.getElementById('queueList');
+  box.innerHTML=smsQueue.map((q,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>${q.name}</b> <span class=muted>${q.type}</span><br><span class=muted>${q.to}</span></div><a class="btn" id="qb${i}" href="${q.url}" onclick="this.textContent='보냄 ✓';this.classList.add('gray')" style="text-decoration:none;white-space:nowrap">문자 보내기</a></div>`).join('');
+  document.getElementById('queueModal').classList.add('show')}
+function closeQueue(){smsQueue.length=0;closeModal('queueModal')}
 function renderRep(){const cur=repStu.value;repStu.innerHTML=db.students.map(s=>`<option value="${s.id}">${s.name} (${s.grade})</option>`).join('');if(cur)repStu.value=cur;if(!repWeek.value){repWeek.value=isoWeek();}
   const wk=repWeek.value;document.getElementById('repList').innerHTML=`<table><tr><th>학생</th><th>출석</th><th>작성</th><th>발송</th></tr>${db.students.map(s=>{const r=(db.reports[wk]||{})[s.id];const at=weekAttendance(s.id,wk);return `<tr><td>${s.name}</td><td>${at.n}일</td><td>${r?'<span class="badge b-in">작성완료</span>':'<span class="badge b-none">미작성</span>'}</td><td>${r&&r.sent?'<span class="badge b-out">발송 '+r.sentAt+'</span>':'-'}</td></tr>`}).join('')}</table>`}
 repStu.onchange=loadRepForm;repWeek.onchange=()=>{loadRepForm();renderRep()};
@@ -398,7 +425,7 @@ async function sendPayLink(sid){const s=stu(sid);const m=payMonth.value;let link
   if(db.settings.payMode==='link'&&!link){link=prompt(`${s.name} 학부모님께 보낼 결제링크를 붙여넣으세요 (결제선생/페이앱에서 생성)`);if(!link)return}
   if(!link)link=(db.settings.api||'https://pay.example.com')+'/pay?sid='+sid+'&m='+m;
   await sendMessage('결제요청',s,`[${db.settings.name}] ${s.name} 학생 ${m.replace('-','년 ')}월 수강료 ${won(s.fee)} 안내드립니다.\n아래 링크에서 카드결제 가능합니다.\n${link}`);toast(s.name+' 학부모님께 결제링크 발송');render()}
-async function sendUnpaidNotice(){const m=payMonth.value;const list=db.students.filter(s=>!payOf(s.id,m));for(const s of list)await sendPayLink(s.id);toast(list.length+'명에게 결제링크 발송')}
+async function sendUnpaidNotice(){const m=payMonth.value;const list=db.students.filter(s=>!payOf(s.id,m));bulkMode=true;try{for(const s of list)await sendPayLink(s.id)}finally{bulkMode=false}toast(list.length+'명 결제링크 준비 완료');showQueue()}
 // 토스페이먼츠 실결제 (클라이언트 키 설정 시). 승인(confirm)은 반드시 서버에서 시크릿 키로 처리
 function tossPay(s,m){const go=()=>{const tp=TossPayments(db.settings.toss);tp.requestPayment('카드',{amount:s.fee,orderId:'ord_'+s.id+'_'+m.replace('-','')+'_'+Date.now(),orderName:`${s.name} ${m} 수강료`,customerName:s.parent,successUrl:(db.settings.api||location.origin)+'/payments/success',failUrl:(db.settings.api||location.origin)+'/payments/fail'}).catch(e=>toast('결제 취소/실패: '+e.message))};
   if(window.TossPayments)return go();const sc=document.createElement('script');sc.src='https://js.tosspayments.com/v1/payment';sc.onload=go;sc.onerror=()=>toast('토스 SDK 로드 실패');document.head.appendChild(sc)}
@@ -410,8 +437,8 @@ function renderDash(){const d=db.att[today()]||{};const inN=db.students.filter(s
   document.getElementById('stats').innerHTML=[['전체 학생',db.students.length+'명'],['현재 등원 중',inN+'명'],['오늘 하원',outN+'명'],['이번달 미납',unpaid.length+'명 · '+won(unpaid.reduce((a,s)=>a+s.fee,0))],['이번주 리포트',repDone+'/'+db.students.length+' 작성']].map(x=>`<div class="stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
   document.getElementById('dashAtt').innerHTML=`<table>${db.students.map(s=>{const [st,c]=attStatus(s.id);const r=d[s.id]||{};return `<tr><td>${s.name}</td><td><span class="badge ${c}">${st}</span></td><td>${r.in||''}${r.out?' → '+r.out:''}</td></tr>`}).join('')}</table>`;
   document.getElementById('phonePreview').innerHTML='<div class="muted" style="text-align:center;margin-bottom:8px">학부모 문자/알림톡</div>'+(db.logs.slice(0,5).map(l=>`<div class="bubble">${l.text}<small>${l.at} · ${l.type}</small></div>`).join('')||'<p class="muted" style="text-align:center">등원 버튼을 눌러보세요</p>')}
-function loadSettings(){const s=db.settings;setName.value=s.name;setSender.value=s.sender;setRepDay.value=s.repDay;setRepTime.value=s.repTime;setApi.value=s.api;setToss.value=s.toss;setPayMode.value=s.payMode||'demo';setPayLink.value=s.payLink||''}
-function saveSettings(){Object.assign(db.settings,{name:setName.value.trim()||'혜주샘 비타민 공부방',sender:setSender.value.trim(),repDay:setRepDay.value,repTime:setRepTime.value||'18:00',api:setApi.value.trim(),toss:setToss.value.trim(),payMode:setPayMode.value,payLink:setPayLink.value.trim()});save();render();toast('설정 저장 완료')}
+function loadSettings(){const s=db.settings;setName.value=s.name;setSender.value=s.sender;setRepDay.value=s.repDay;setRepTime.value=s.repTime;setApi.value=s.api;setToss.value=s.toss;setPayMode.value=s.payMode||'demo';setPayLink.value=s.payLink||'';setSendMode.value=sendMode()}
+function saveSettings(){Object.assign(db.settings,{name:setName.value.trim()||'혜주샘 비타민 공부방',sender:setSender.value.trim(),repDay:setRepDay.value,repTime:setRepTime.value||'18:00',api:setApi.value.trim(),toss:setToss.value.trim(),payMode:setPayMode.value,payLink:setPayLink.value.trim(),sendMode:setSendMode.value});save();render();toast('설정 저장 완료')}
 function exportData(){const b=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='비타민공부방_백업_'+today()+'.json';a.click()}
 function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.students)throw 0;if(!confirm('현재 데이터를 백업 파일로 덮어쓸까요?'))return;db=d;save();loadSettings();render();toast('불러오기 완료')}catch(e){toast('올바른 백업 파일이 아닙니다')}};r.readAsText(f)}
 /* 앱 설치(PWA) / 공유 */
