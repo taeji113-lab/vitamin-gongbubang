@@ -98,7 +98,7 @@
 <body>
 <header>
   <div><h1 id="hdrName">🍊 혜주샘 비타민 공부방</h1><small>학습관리 · 등하원 알림 · 주간 리포트 · 카드 수납</small></div>
-  <div style="text-align:right"><small id="hdrDate"></small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">💬 카톡 공유</button></div>
+  <div style="text-align:right"><small id="hdrDate"></small> <small style="opacity:.8">v1.4</small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">💬 카톡 공유</button></div>
 </header>
 <nav id="nav">
   <button data-tab="dash" class="on">대시보드</button>
@@ -243,8 +243,8 @@
 
 <!-- 결제 모달 -->
 <div class="modal-bg" id="queueModal"><div class="modal">
-  <h3>문자 보내기</h3>
-  <p class="muted">순서대로 [문자 보내기]를 누르고, 문자앱에서 전송 후 앱으로 돌아와 다음 건을 누르세요.</p>
+  <h3>학부모님께 문자 보내기</h3>
+  <p class="muted">① [문자 보내기]를 누르면 문자앱이 열립니다.<br>② 문자앱에서 <b>전송</b>을 눌러야 실제로 발송됩니다.<br>③ 여러 건이면 앱으로 돌아와 다음 건을 누르세요.</p>
   <div id="queueList"></div>
   <div style="margin-top:14px;text-align:right"><button class="btn gray" onclick="closeQueue()">닫기</button></div>
 </div></div>
@@ -303,7 +303,7 @@ async function sendMessage(type,s,text,extra={}){
   if(sendMode()==='phone'){
     const url=smsUrl(to,text);
     if(bulkMode){smsQueue.push({type,name:s.name,to:to.join(', '),text,url});result='문자앱 발송대기'}
-    else{openSms(url);result='문자앱으로 전달'}
+    else{smsQueue.push({type,name:s.name,to:to.join(', '),text,url});showQueue();try{openSms(url)}catch(e){}result='문자앱으로 전달'}
   }else if(sendMode()==='api'&&db.settings.api){
     try{
       const r=await fetch(db.settings.api.replace(/\/$/,'')+'/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,to,from:db.settings.sender,text,studentId:s.id,...extra})});
@@ -456,7 +456,7 @@ async function shareApp(){
   // PC 등: 카톡에 붙여넣을 문구 복사
   try{await navigator.clipboard.writeText(SHARE_TEXT);toast('공유 문구가 복사되었습니다. 카톡 대화창에 붙여넣기 하세요')}catch(e){prompt('아래 내용을 복사해서 카톡으로 보내세요',APP_URL)}}
 if(/KAKAOTALK/i.test(navigator.userAgent))document.getElementById('kakaoBar').style.display='block';
-try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}catch(e){}
 function render(){document.getElementById('hdrName').textContent='🍊 '+db.settings.name;document.getElementById('hdrDate').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});renderDash();renderAtt();renderStu();renderRep();renderPay();renderLog()}
 loadSettings();render();loadRepForm();autoReportTick();
 </script>
