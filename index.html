@@ -73,6 +73,12 @@
     table{display:block;overflow-x:auto;white-space:nowrap}
     .score-grid{grid-template-columns:1fr 1fr}
     .btn{padding:9px 12px}
+    /* 등하원 표: 학년·연락처 숨기고 버튼이 바로 보이도록 */
+    #tab-att .card:first-child table{display:table;white-space:normal}
+    #tab-att .card:first-child th:nth-child(2),#tab-att .card:first-child td:nth-child(2),
+    #tab-att .card:first-child th:nth-child(3),#tab-att .card:first-child td:nth-child(3){display:none}
+    #tab-att .card:first-child th,#tab-att .card:first-child td{padding:10px 4px}
+    #tab-att .btn{padding:10px 12px;font-size:14px}
   }
 </style>
 </head>
