@@ -98,7 +98,7 @@
 <body>
 <header>
   <div><h1 id="hdrName">🍊 혜주샘 비타민 공부방</h1><small>학습관리 · 등하원 알림 · 주간 리포트 · 카드 수납</small></div>
-  <div style="text-align:right"><small id="hdrDate"></small> <small style="opacity:.8">v1.4</small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">💬 카톡 공유</button></div>
+  <div style="text-align:right"><small id="hdrDate"></small> <small style="opacity:.8">v1.5</small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">💬 카톡 공유</button></div>
 </header>
 <nav id="nav">
   <button data-tab="dash" class="on">대시보드</button>
@@ -242,6 +242,17 @@
 </div></div>
 
 <!-- 결제 모달 -->
+<div class="modal-bg" id="shareModal"><div class="modal" style="text-align:center">
+  <h3>앱 공유하기</h3>
+  <p class="muted" style="margin-top:0">혜주샘 비타민 공부방 앱을 다른 사람에게 보내요</p>
+  <button class="btn" style="width:100%;padding:14px;font-size:16px;background:#fee500;color:#191919" onclick="shareToKakao()">카카오톡으로 보내기</button>
+  <p class="muted" style="font-size:12px;margin:6px 0 14px">공유 목록이 뜨면 <b>카카오톡</b> → 받을 사람 선택 → 전송</p>
+  <button class="btn gray" style="width:100%;padding:12px" onclick="copyShare()">링크 복사 (카톡에 붙여넣기)</button>
+  <div style="margin:16px 0 6px"><img src="qr.png" alt="앱 QR코드" style="width:180px;height:180px"></div>
+  <p class="muted" style="font-size:12px;margin:0">옆 사람은 휴대폰 카메라로 QR을 찍으면 바로 열려요</p>
+  <p style="font-size:12px;word-break:break-all;margin:8px 0 0">https://taeji113-lab.github.io/vitamin-gongbubang/</p>
+  <div style="margin-top:14px"><button class="btn gray" onclick="closeModal('shareModal')">닫기</button></div>
+</div></div>
 <div class="modal-bg" id="queueModal"><div class="modal">
   <h3>학부모님께 문자 보내기</h3>
   <p class="muted">① [문자 보내기]를 누르면 문자앱이 열립니다.<br>② 문자앱에서 <b>전송</b>을 눌러야 실제로 발송됩니다.<br>③ 여러 건이면 앱으로 돌아와 다음 건을 누르세요.</p>
@@ -450,11 +461,17 @@ const SHARE_TEXT=`[${'혜주샘 비타민 공부방'} 앱]
 ${APP_URL}
 
 ※ 갤럭시: [앱 설치] 버튼 / 아이폰: 공유(□↑) → "홈 화면에 추가"`;
-async function shareApp(){
-  // 휴대폰: 공유창이 뜨면 '카카오톡' 선택
+// 카카오 개발자 JavaScript 키 (등록하면 카톡이 바로 열리는 정식 공유 사용, 비어 있으면 휴대폰 공유창 사용)
+const KAKAO_JS_KEY='';
+function shareApp(){document.getElementById('shareModal').classList.add('show')}
+function loadKakao(){return new Promise((ok,no)=>{if(window.Kakao)return ok();const sc=document.createElement('script');sc.src='https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function shareToKakao(){
+  if(KAKAO_JS_KEY){try{await loadKakao();if(!Kakao.isInitialized())Kakao.init(KAKAO_JS_KEY);
+    Kakao.Share.sendDefault({objectType:'feed',content:{title:'혜주샘 비타민 공부방',description:'등하원 알림 · 주간 학습리포트 · 수납 관리 앱',imageUrl:APP_URL+'og-image.png',imageWidth:800,imageHeight:400,link:{mobileWebUrl:APP_URL,webUrl:APP_URL}},buttons:[{title:'앱 열기',link:{mobileWebUrl:APP_URL,webUrl:APP_URL}}]});return}catch(e){}}
+  // 휴대폰 공유창 → 목록에서 '카카오톡' 선택
   if(navigator.share){try{await navigator.share({title:'혜주샘 비타민 공부방',text:'혜주샘 비타민 공부방 앱입니다. 링크를 눌러 열어주세요.',url:APP_URL});return}catch(e){if(e.name==='AbortError')return}}
-  // PC 등: 카톡에 붙여넣을 문구 복사
-  try{await navigator.clipboard.writeText(SHARE_TEXT);toast('공유 문구가 복사되었습니다. 카톡 대화창에 붙여넣기 하세요')}catch(e){prompt('아래 내용을 복사해서 카톡으로 보내세요',APP_URL)}}
+  copyShare()}
+async function copyShare(){try{await navigator.clipboard.writeText(SHARE_TEXT);toast('복사되었습니다. 카톡 대화창에 붙여넣기 하세요')}catch(e){prompt('아래 주소를 복사해서 카톡으로 보내세요',APP_URL)}}
 if(/KAKAOTALK/i.test(navigator.userAgent))document.getElementById('kakaoBar').style.display='block';
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}catch(e){}
 function render(){document.getElementById('hdrName').textContent='🍊 '+db.settings.name;document.getElementById('hdrDate').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});renderDash();renderAtt();renderStu();renderRep();renderPay();renderLog()}
