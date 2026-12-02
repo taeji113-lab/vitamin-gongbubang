@@ -292,7 +292,12 @@ function resetAtt(id){const d=today();if(db.att[d])delete db.att[d][id];save();r
 function diffMin(a,b){if(!a||!b)return '-';const [h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);const m=(h2*60+m2)-(h1*60+m1);return `${Math.floor(m/60)}시간 ${m%60}분`}
 function attStatus(id,d=today()){const r=(db.att[d]||{})[id];if(!r||!r.in)return['미등원','b-none'];if(!r.out)return['등원','b-in'];return['하원','b-out']}
 document.getElementById('attSearch').oninput=e=>{const v=e.target.value.trim();renderAtt();
-  const hit=db.students.find(s=>s.pin===v);if(v.length===4&&hit){const st=attStatus(hit.id)[0];checkAtt(hit.id,st==='등원'?'out':'in');e.target.value=''}};
+  const hit=db.students.find(s=>s.pin===v);if(v.length===4&&hit){e.target.value='';
+    const st=attStatus(hit.id)[0];
+    if(st==='하원'){toast(`${hit.name} 학생은 오늘 이미 하원 처리되었습니다`);renderAtt();return}
+    const last=keyLast[hit.id]||0;if(Date.now()-last<3*60*1000){toast(`${hit.name} 학생은 방금 ${st==='등원'?'등원':'처리'}되었습니다 (중복 입력 방지)`);renderAtt();return}
+    keyLast[hit.id]=Date.now();checkAtt(hit.id,st==='등원'?'out':'in')}};
+const keyLast={};
 
 function renderAtt(){
   const q=document.getElementById('attSearch').value.trim();
