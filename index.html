@@ -10,6 +10,19 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="비타민공부방">
+<!-- 카톡/문자 링크 미리보기 -->
+<meta name="description" content="등하원 알림 · 주간 학습리포트 · 수납 관리 앱">
+<meta property="og:type" content="website">
+<meta property="og:title" content="혜주샘 비타민 공부방">
+<meta property="og:description" content="등하원 알림 · 주간 학습리포트 · 수납 관리 앱 (눌러서 열기)">
+<meta property="og:image" content="https://taeji113-lab.github.io/vitamin-gongbubang/og-image.png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="400">
+<meta property="og:url" content="https://taeji113-lab.github.io/vitamin-gongbubang/">
+<script>
+// 카카오톡 안에서 열리면 일반 브라우저(크롬/사파리)로 자동 전환 → 앱 설치 가능
+(function(){if(/KAKAOTALK/i.test(navigator.userAgent)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}})();
+</script>
 <style>
   :root{--main:#f7931e;--main-d:#d4700a;--bg:#f4f7f6;--card:#fff;--line:#e3e8e6;--txt:#22302b;--sub:#6b7a74;--red:#e25b5b;--blue:#3d7be0;--amber:#e0a23d}
   *{box-sizing:border-box}
@@ -85,7 +98,7 @@
 <body>
 <header>
   <div><h1 id="hdrName">🍊 혜주샘 비타민 공부방</h1><small>학습관리 · 등하원 알림 · 주간 리포트 · 카드 수납</small></div>
-  <div style="text-align:right"><small id="hdrDate"></small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">🔗 앱 공유</button></div>
+  <div style="text-align:right"><small id="hdrDate"></small><br><button id="installBtn" class="btn gray" style="display:none;margin-top:6px">📲 앱 설치</button> <button class="btn gray" style="margin-top:6px" onclick="shareApp()">💬 카톡 공유</button></div>
 </header>
 <nav id="nav">
   <button data-tab="dash" class="on">대시보드</button>
@@ -96,6 +109,7 @@
   <button data-tab="log">발송내역</button>
   <button data-tab="set">설정</button>
 </nav>
+<div id="kakaoBar" style="display:none;background:#fee500;color:#191919;padding:12px 16px;font-size:14px;line-height:1.5">카카오톡 안에서는 앱 설치가 안 됩니다. 오른쪽 위/아래 메뉴(⋮)에서 <b>"다른 브라우저로 열기"</b>를 눌러주세요.</div>
 <main>
   <!-- 대시보드 -->
   <section id="tab-dash">
@@ -403,8 +417,18 @@ function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{c
 /* 앱 설치(PWA) / 공유 */
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block'});
 installBtn.onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.style.display='none'};
-async function shareApp(){const data={title:db.settings.name,text:db.settings.name+' 학습관리 앱',url:location.href};
-  if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('앱 주소가 복사되었습니다: '+location.href)}catch(e){prompt('앱 주소를 복사하세요',location.href)}}}
+const APP_URL='https://taeji113-lab.github.io/vitamin-gongbubang/';
+const SHARE_TEXT=`[${'혜주샘 비타민 공부방'} 앱]
+아래 링크를 눌러 열어주세요.
+${APP_URL}
+
+※ 갤럭시: [앱 설치] 버튼 / 아이폰: 공유(□↑) → "홈 화면에 추가"`;
+async function shareApp(){
+  // 휴대폰: 공유창이 뜨면 '카카오톡' 선택
+  if(navigator.share){try{await navigator.share({title:'혜주샘 비타민 공부방',text:'혜주샘 비타민 공부방 앱입니다. 링크를 눌러 열어주세요.',url:APP_URL});return}catch(e){if(e.name==='AbortError')return}}
+  // PC 등: 카톡에 붙여넣을 문구 복사
+  try{await navigator.clipboard.writeText(SHARE_TEXT);toast('공유 문구가 복사되었습니다. 카톡 대화창에 붙여넣기 하세요')}catch(e){prompt('아래 내용을 복사해서 카톡으로 보내세요',APP_URL)}}
+if(/KAKAOTALK/i.test(navigator.userAgent))document.getElementById('kakaoBar').style.display='block';
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 function render(){document.getElementById('hdrName').textContent='🍊 '+db.settings.name;document.getElementById('hdrDate').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});renderDash();renderAtt();renderStu();renderRep();renderPay();renderLog()}
 loadSettings();render();loadRepForm();autoReportTick();
